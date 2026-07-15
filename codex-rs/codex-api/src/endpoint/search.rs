@@ -145,6 +145,14 @@ mod tests {
                     "url": "https://example.com/result",
                     "future_field": {"preserved": true},
                 }],
+                "image_results": [{
+                    "type": "image_result",
+                    "image_url": "https://example.com/image.jpg",
+                    "source_website_url": "https://example.com/source",
+                    "thumbnail_url": null,
+                    "caption": "Example image",
+                    "future_field": {"preserved": true},
+                }],
             }))
             .expect("serialize response"),
         );
@@ -221,6 +229,14 @@ mod tests {
                     "url": "https://example.com/result",
                     "future_field": {"preserved": true},
                 })]),
+                image_results: Some(vec![json!({
+                    "type": "image_result",
+                    "image_url": "https://example.com/image.jpg",
+                    "source_website_url": "https://example.com/source",
+                    "thumbnail_url": null,
+                    "caption": "Example image",
+                    "future_field": {"preserved": true},
+                })]),
             }
         );
 
@@ -293,6 +309,7 @@ mod tests {
                 encrypted_output: None,
                 output: "search result".to_string(),
                 results: None,
+                image_results: None,
             }
         );
     }
@@ -303,6 +320,7 @@ mod tests {
             "encrypted_output": null,
             "output": "search result",
             "results": [],
+            "image_results": [],
         }))
         .expect("response with empty results should deserialize");
 
@@ -312,6 +330,7 @@ mod tests {
                 encrypted_output: None,
                 output: "search result".to_string(),
                 results: Some(Vec::new()),
+                image_results: Some(Vec::new()),
             }
         );
     }
