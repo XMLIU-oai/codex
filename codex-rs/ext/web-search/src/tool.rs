@@ -30,6 +30,7 @@ use codex_tools::ToolExposure;
 use codex_tools::default_namespace_description;
 use http::HeaderMap;
 use http::HeaderValue;
+use serde_json::Value as JsonValue;
 use url::Url;
 
 use crate::history::recent_input;
@@ -139,7 +140,7 @@ impl WebSearchTool {
             .await
             .map_err(|err| FunctionCallError::Fatal(err.to_string()))?;
         let output = response.output;
-        let results = response.results;
+        let results = merge_result_sidecars(response.results, response.image_results);
         let legacy_action = match &command_action {
             WebSearchAction::Search { query, queries } => CoreWebSearchAction::Search {
                 query: query.clone(),
@@ -172,6 +173,16 @@ impl WebSearchTool {
 
         Ok(Box::new(SearchOutput::new(output)))
     }
+}
+
+fn merge_result_sidecars(
+    mut results: Option<Vec<JsonValue>>,
+    image_results: Option<Vec<JsonValue>>,
+) -> Option<Vec<JsonValue>> {
+    if let Some(image_results) = image_results {
+        results.get_or_insert_default().extend(image_results);
+    }
+    results
 }
 
 fn parse_commands(call: &ToolCall) -> Result<SearchCommands, FunctionCallError> {
@@ -243,8 +254,36 @@ mod tests {
     use codex_api::SearchCommands;
     use codex_extension_items::web_search::WebSearchAction;
     use pretty_assertions::assert_eq;
+    use serde_json::json;
 
     use super::command_action;
+    use super::merge_result_sidecars;
+
+    #[test]
+    fn result_sidecars_include_alpha_image_results() {
+        let text_result = json!({
+            "type": "text_result",
+            "url": "https://example.com/result",
+        });
+        let image_result = json!({
+            "type": "image_result",
+            "image_url": "https://example.com/image.jpg",
+            "source_website_url": "https://example.com/source",
+        });
+
+        assert_eq!(
+            merge_result_sidecars(
+                Some(vec![text_result.clone()]),
+                Some(vec![image_result.clone()]),
+            ),
+            Some(vec![text_result, image_result.clone()]),
+        );
+        assert_eq!(
+            merge_result_sidecars(None, Some(vec![image_result.clone()])),
+            Some(vec![image_result]),
+        );
+        assert_eq!(merge_result_sidecars(None, None), None);
+    }
 
     #[test]
     fn command_action_reports_queries_and_navigation_detail() {

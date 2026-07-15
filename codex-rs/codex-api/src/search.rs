@@ -302,4 +302,8 @@ pub struct SearchResponse {
     /// Keep them opaque here so newer result variants remain forward-compatible.
     #[serde(default)]
     pub results: Option<Vec<JsonValue>>,
+    /// Structured image result DTOs are returned separately by Alpha Search.
+    /// Keep them opaque for the same forward-compatibility reason as `results`.
+    #[serde(default)]
+    pub image_results: Option<Vec<JsonValue>>,
 }
